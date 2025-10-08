@@ -7,6 +7,8 @@ const User = require('../models/User');
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 
+const requireAuth = require('../middleware/requireAuth');
+
 // Register a new user (admin can create other admins manually via DB)
 router.post('/register', async (req, res) => {
   try {
@@ -51,6 +53,17 @@ router.post('/login', async (req, res) => {
 router.post('/logout', (req, res) => {
   res.clearCookie('token');
   return res.json({ ok: true });
+});
+
+// GET /api/auth/me - return token payload (requires cookie)
+router.get('/me', requireAuth, (req, res) => {
+  // requireAuth sets req.user from the token
+  res.json({ user: req.user });
+});
+
+// Backwards-compatible route used by client: /api/auth/profile
+router.get('/profile', requireAuth, (req, res) => {
+  res.json({ user: req.user });
 });
 
 module.exports = router;

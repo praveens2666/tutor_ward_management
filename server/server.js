@@ -12,6 +12,7 @@ const authRoutes = require('./routes/auth');
 const studentRoutes = require('./routes/students');
 const adminRoutes = require('./routes/admin');
 const transformRoutes = require('./routes/transform');
+const userRoutes = require('./routes/users');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,6 +40,8 @@ app.use('/xslt', express.static(path.join(__dirname, 'xslt')));
 
 // Auth API
 app.use('/api/auth', authRoutes);
+// Users API
+app.use('/api/users', userRoutes);
 // Students API
 app.use('/api/students', studentRoutes);
 // Admin API

@@ -25,14 +25,15 @@ async function run() {
   try {
     await mongoose.connect(MONGODB_URI, { useNewUrlParser: true, useUnifiedTopology: true });
     console.log('Connected to MongoDB');
-
+    
     const hash = await bcrypt.hash(password, 10);
     let user = await User.findOne({ email });
     if (user) {
       user.password = hash;
       user.role = 'admin';
+      user.emailVerified = true;
       await user.save();
-      console.log(`Updated existing user ${email} as admin.`);
+      console.log(`Updated existing user ${email} as admin and marked emailVerified=true.`);
     } else {
       user = new User({ name: 'Administrator', email, password: hash, role: 'admin', emailVerified: true });
       await user.save();

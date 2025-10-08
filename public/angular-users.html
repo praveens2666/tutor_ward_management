@@ -1,0 +1,71 @@
+<!doctype html>
+<html ng-app="UserApp">
+<head>
+  <meta charset="utf-8">
+  <title>AngularJS User Fetch Example</title>
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+  <style>
+    body{font-family:system-ui,Segoe UI,Arial;margin:20px}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #ddd;padding:8px}
+    th{background:#f2f2f2}
+  </style>
+</head>
+<body ng-controller="UserController">
+  <h2>Users from Public API</h2>
+  <p>This demo fetches users from <code>https://jsonplaceholder.typicode.com/users</code>.</p>
+  <div>
+    <button ng-click="fetchUsers()">Fetch Users</button>
+    <button ng-click="users=[]">Clear</button>
+  </div>
+
+  <div ng-if="loading">Loading…</div>
+  <div ng-if="error" style="color:crimson">{{error}}</div>
+
+  <table ng-if="users.length">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Username</th>
+        <th>Email</th>
+        <th>City</th>
+        <th>Phone</th>
+        <th>Website</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr ng-repeat="u in users">
+        <td>{{u.id}}</td>
+        <td>{{u.name}}</td>
+        <td>{{u.username}}</td>
+        <td>{{u.email}}</td>
+        <td>{{u.address.city}}</td>
+        <td>{{u.phone}}</td>
+        <td><a href="http://{{u.website}}" target="_blank">{{u.website}}</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    angular.module('UserApp', [])
+      .controller('UserController', function($scope, $http) {
+        $scope.users = [];
+        $scope.loading = false;
+        $scope.error = null;
+
+        $scope.fetchUsers = function() {
+          $scope.loading = true;
+          $scope.error = null;
+          $http.get('https://jsonplaceholder.typicode.com/users')
+            .then(function(response) {
+              $scope.users = response.data;
+            }, function(err) {
+              $scope.error = 'Failed to fetch users: ' + (err.statusText || err.status || 'unknown');
+            })
+            .finally(function(){ $scope.loading = false; });
+        };
+      });
+  </script>
+</body>
+</html>
