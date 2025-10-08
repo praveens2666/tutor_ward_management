@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Panel - Tutor Ward Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container">
+    <h1>Admin Panel</h1>
+    <p class="text-muted">List of tutors and students. Only visible to admins.</p>
+
+    <div class="row">
+      <div class="col-md-6">
+        <h4>Tutors</h4>
+        <ul id="tutorList" class="list-group"></ul>
+      </div>
+      <div class="col-md-6">
+        <h4>Students</h4>
+        <table class="table table-sm">
+          <thead><tr><th>Name</th><th>Tutor</th><th>Action</th></tr></thead>
+          <tbody id="studentTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+async function fetchData(){
+  try{
+    const rt = await fetch('/api/admin/tutors', { credentials:'include' });
+    if (rt.status === 401 || rt.status === 403) return window.location.href = '/login.html';
+    if (rt.status === 404) return alert('Admin tutors endpoint not found (404). Check server routes.');
+    if (!rt.ok) {
+      const text = await rt.text();
+      console.error('Unexpected response for /api/admin/tutors:', rt.status, text);
+      return alert('Failed to load tutors: ' + rt.statusText);
+    }
+    const tutors = (await rt.json()).tutors;
+    const tutorList = document.getElementById('tutorList');
+    tutorList.innerHTML = '';
+    tutors.forEach(t=>{
+      const li = document.createElement('li'); li.className='list-group-item'; li.textContent = `${t.name||''} <${t.email}>`;
+      tutorList.appendChild(li);
+    });
+
+    const rs = await fetch('/api/admin/students', { credentials:'include' });
+    if (rs.status === 401 || rs.status === 403) return window.location.href = '/login.html';
+    if (rs.status === 404) return alert('Admin students endpoint not found (404).');
+    if (!rs.ok) {
+      const text = await rs.text();
+      console.error('Unexpected response for /api/admin/students:', rs.status, text);
+      return alert('Failed to load students: ' + rs.statusText);
+    }
+    const students = (await rs.json()).students;
+    const studentTable = document.getElementById('studentTable'); studentTable.innerHTML='';
+    students.forEach(s=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${s.fullName}</td><td>${s.tutorEmail||'N/A'}</td><td><select class='form-select form-select-sm' data-id='${s._id}'></select> <button class='btn btn-sm btn-primary assignBtn' data-id='${s._id}'>Reassign</button></td>`;
+      studentTable.appendChild(tr);
+    });
+
+    // populate selects
+    const selects = document.querySelectorAll('select[data-id]');
+    selects.forEach(sel=>{
+      tutors.forEach(t=>{
+        const opt = document.createElement('option'); opt.value=t._id; opt.textContent = `${t.name||t.email} (${t.email})`;
+        sel.appendChild(opt);
+      });
+    });
+
+    document.querySelectorAll('.assignBtn').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        const id = btn.getAttribute('data-id');
+        const sel = document.querySelector(`select[data-id='${id}']`);
+        const newTutorId = sel.value;
+        const res = await fetch('/api/admin/reassign', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ studentId: id, newTutorId }) });
+        if(!res.ok) return alert('Failed to reassign');
+        alert('Reassigned');
+        fetchData();
+      });
+    });
+
+  }catch(err){
+    console.error(err);
+    alert('Error fetching admin data');
+  }
+}
+
+fetchData();
+</script>
+</body>
+</html>

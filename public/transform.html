@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>XML Transformer</title>
+  <style>body{font-family:system-ui,Segoe UI,Arial;margin:20px} textarea{width:100%;height:200px} select,input,button{margin:6px 0}</style>
+</head>
+<body>
+  <h1>XML Transformer (client-side XSLT)</h1>
+  <p>Paste XML below, choose a stylesheet, then click Transform. Stylesheets are loaded from <code>/api/transform/list</code> and <code>/api/transform/xsl/:name</code>.</p>
+
+  <label for="xsl">Stylesheet:</label>
+  <select id="xsl"></select>
+  <button id="reload">Reload list</button>
+
+  <label for="fileInput" style="margin-left:12px">Load XML file:</label>
+  <input type="file" id="fileInput" accept=".xml,text/xml" />
+
+  <h3>XML input</h3>
+  <textarea id="xml"></textarea>
+
+  <div>
+    <button id="transform">Transform</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <h3>Output</h3>
+  <div id="output" style="border:1px solid #ddd;padding:12px;min-height:100px"></div>
+
+  <script>
+    async function loadList(){
+      const sel = document.getElementById('xsl');
+      sel.innerHTML = '';
+      try{
+        const res = await fetch('/api/transform/list');
+        const list = await res.json();
+        list.forEach(name=>{
+          const o = document.createElement('option'); o.value = name; o.textContent = name; sel.appendChild(o);
+        });
+      }catch(e){ console.error(e); alert('Failed to load stylesheets'); }
+    }
+    document.getElementById('reload').addEventListener('click', loadList);
+    document.getElementById('clear').addEventListener('click', ()=>{ document.getElementById('xml').value=''; document.getElementById('output').innerHTML=''; });
+    document.getElementById('transform').addEventListener('click', async ()=>{
+      const xmlText = document.getElementById('xml').value.trim();
+      if(!xmlText){ alert('Paste XML first'); return; }
+      const name = document.getElementById('xsl').value || 'students';
+      try{
+        const xslRes = await fetch('/api/transform/xsl/' + encodeURIComponent(name));
+        if(!xslRes.ok) throw new Error('Stylesheet not found');
+        const xslText = await xslRes.text();
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+        const xslDoc = parser.parseFromString(xslText, 'application/xml');
+        if (xmlDoc.getElementsByTagName('parsererror').length) { alert('Invalid XML'); return; }
+        if (xslDoc.getElementsByTagName('parsererror').length) { alert('Invalid XSL'); return; }
+        const proc = new XSLTProcessor();
+        proc.importStylesheet(xslDoc);
+        const result = proc.transformToFragment(xmlDoc, document);
+        const out = document.getElementById('output');
+        out.innerHTML = '';
+        out.appendChild(result);
+      }catch(e){ console.error(e); alert('Transform failed: '+e.message); }
+    });
+
+  loadList();
+    // sample XML for convenience
+    document.getElementById('xml').value = `<?xml version="1.0"?>\n<students>\n  <student>\n    <fullName>John Doe</fullName>\n    <year>2</year>\n    <department>CSE</department>\n    <semester>4</semester>\n    <previousCGPA>7.8</previousCGPA>\n    <currentSGPA>8.2</currentSGPA>\n  </student>\n  <student>\n    <fullName>Jane Smith</fullName>\n    <year>3</year>\n    <department>ECE</department>\n    <semester>6</semester>\n    <previousCGPA>8.1</previousCGPA>\n    <currentSGPA>8.5</currentSGPA>\n  </student>\n</students>`;
+  </script>
+  </body>
+  </html>
+</body>
+</html>

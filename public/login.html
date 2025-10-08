@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login - Tutor Ward Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: linear-gradient(135deg,#eef2f7,#dfe9f3); height:100vh; display:flex; align-items:center; }
+    .card { max-width:420px; margin:auto; border-radius:12px; box-shadow:0 12px 40px rgba(20,40,60,0.12); }
+    .brand { font-weight:700; color:#2c3e50; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card p-4">
+      <div class="text-center mb-3">
+        <img src="/prof.jpeg" alt="logo" style="width:72px;height:72px;border-radius:8px;object-fit:cover">
+        <h3 class="brand mt-2">Tutor Ward Management</h3>
+        <p class="text-muted">Sign in to continue to the dashboard</p>
+      </div>
+
+      <form id="loginForm">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" id="email" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" required>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <input type="checkbox" id="remember"> <label for="remember" class="form-check-label">Remember me</label>
+          </div>
+          <a href="#" id="showRegister">Create account</a>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+      </form>
+
+      <hr>
+      <div id="registerBox" style="display:none;">
+        <form id="registerForm">
+          <div class="mb-3">
+            <label class="form-label">Full name</label>
+            <input type="text" id="regName" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" id="regEmail" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" id="regPassword" class="form-control" required>
+          </div>
+          <button class="btn btn-success w-100" type="submit">Create account</button>
+          <div class="text-center mt-2"><a href="#" id="backToLogin">Back to login</a></div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const registerBox = document.getElementById('registerBox');
+    const showRegister = document.getElementById('showRegister');
+    const backToLogin = document.getElementById('backToLogin');
+    const registerForm = document.getElementById('registerForm');
+
+    showRegister.addEventListener('click', (e) => { e.preventDefault(); loginForm.style.display='none'; registerBox.style.display='block'; });
+    backToLogin.addEventListener('click', (e) => { e.preventDefault(); loginForm.style.display='block'; registerBox.style.display='none'; });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Login failed');
+
+        // On success, fetch profile and redirect by role
+        try {
+          const profileRes = await fetch('/api/auth/profile', { credentials: 'include' });
+          if (!profileRes.ok) return window.location.href = '/app';
+          const profileData = await profileRes.json();
+          const role = profileData.user && profileData.user.role;
+          if (role === 'admin') window.location.href = '/admin.html';
+          else window.location.href = '/app';
+        } catch (err) {
+          window.location.href = '/app';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network or server error');
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Registration failed');
+        alert('Registration successful — you can now sign in');
+        registerBox.style.display = 'none';
+        loginForm.style.display = 'block';
+      } catch (err) {
+        console.error(err);
+        alert('Network or server error');
+      }
+    });
+  </script>
+</body>
+</html>
